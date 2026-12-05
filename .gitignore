@@ -1,0 +1,31 @@
+# Dependências instaladas
+node_modules/
+
+# Logs de erro e debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Variáveis de ambiente (API keys, senhas de banco, etc.)
+.env
+.env.local
+.env.*.local
+
+# Arquivos de build/compilação (se usar TypeScript ou bundlers)
+dist/
+build/
+.cache/
+
+# Dados temporários ou de teste
+coverage/
+.nyc_output/
+*.tgz
+
+# Configurações de IDE (opcional, mas recomendado)
+.vscode/
+.idea/
+
+# Sistemas operacionais
+.DS_Store
+Thumbs.db   
