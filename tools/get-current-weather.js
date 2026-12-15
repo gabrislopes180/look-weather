@@ -1,0 +1,53 @@
+// tools/getCurrentWeather.js
+import { Type } from "@google/genai";
+
+// Parte 1: a DECLARAÇÃO, que vai para a LLM.
+export const getCurrentWeatherDeclaration = {
+  name: "getCurrentWeather",
+  description:
+    "Busca o clima atual de uma cidade: temperatura, chuva e vento. " +
+    "Use quando o usuário perguntar sobre o tempo agora ou hoje em algum lugar.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      city: {
+        type: Type.STRING,
+        description: "Nome da cidade, ex: 'Bauru' ou 'São Paulo'",
+      },
+    },
+    required: ["city"],
+  },
+};
+
+// Parte 2: a IMPLEMENTAÇÃO, que roda no seu servidor.
+export async function getCurrentWeather({ city }) {
+  // 1. nome da cidade -> coordenadas
+  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt`;
+  const geoData = await (await fetch(geoUrl)).json();
+
+  if (!geoData.results?.length) {
+    return { error: `Cidade '${city}' não encontrada` };
+  }
+
+  const { latitude, longitude, name, country } = geoData.results[0];
+
+  // 2. coordenadas -> clima atual
+  const weatherUrl =
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+    `&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m` +
+    `&timezone=auto`; // NOVO: horário no fuso da cidade
+  const weatherData = await (await fetch(weatherUrl)).json();
+
+  const current = weatherData.current;
+
+  // NOVO: nomes claros, com a unidade no próprio nome
+  return {
+    cidade: name,
+    pais: country,
+    horarioLocal: current.time,
+    temperaturaC: current.temperature_2m,
+    precipitacaoMm: current.precipitation,
+    ventoKmh: current.wind_speed_10m,
+    umidadePercent: current.relative_humidity_2m,
+  };
+}

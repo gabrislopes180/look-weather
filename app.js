@@ -2,6 +2,10 @@ import express from "express";
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import fs from "node:fs/promises";
+import {
+  getCurrentWeather,
+  getCurrentWeatherDeclaration,
+} from "./tools/get-current-weather.js";
 
 const app = express();
 app.use(express.json());
@@ -90,6 +94,73 @@ app.post("/prompt", async (req, res) => {
     question,
     answer: llmResponse.text,
     sources: topChunks.map((c) => ({ source: c.source, score: c.score })),
+  });
+});
+
+const toolFunctions = {
+  getCurrentWeather: getCurrentWeather,
+};
+
+app.post("/chat", async (req, res) => {
+  const { question } = req.body;
+
+  if (!question) {
+    return res.status(400).json({ error: "campo 'question' é obrigatório" });
+  }
+
+  const response = await ai.models.generateContent({
+    model: "gemini-3.5-flash",
+    contents: question,
+    config: {
+      tools: [{ functionDeclarations: [getCurrentWeatherDeclaration] }],
+    },
+  });
+
+  // caso 1: a LLM respondeu direto, sem pedir tool
+  if (!response.functionCalls?.length) {
+    return res.json({ answer: response.text });
+  }
+
+  // caso 2: a LLM pediu uma tool -> executar
+  const call = response.functionCalls[0];
+  const fn = toolFunctions[call.name];
+  const toolResult = await fn(call.args);
+
+  const contents = [
+    // 1. a pergunta do usuário
+    { role: "user", parts: [{ text: question }] },
+
+    // 2. o pedido de função que a LLM fez (exatamente como ela devolveu)
+    response.candidates[0].content,
+
+    // 3. o resultado da execução
+    {
+      role: "user",
+      parts: [
+        {
+          functionResponse: {
+            id: call.id,
+            name: call.name,
+            response: toolResult,
+          },
+        },
+      ],
+    },
+  ];
+
+  // segunda chamada, agora com o resultado em mãos
+  const finalResponse = await ai.models.generateContent({
+    model: "gemini-3.5-flash",
+    contents,
+    config: {
+      tools: [{ functionDeclarations: [getCurrentWeatherDeclaration] }],
+    },
+  });
+
+  res.json({
+    answer: finalResponse.text,
+    toolCalled: call.name,
+    toolResult,
   });
 });
 
