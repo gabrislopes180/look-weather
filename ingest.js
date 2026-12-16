@@ -1,10 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { GoogleGenAI } from "@google/genai";
+import { ai, EMBEDDING_MODEL } from "./src/config.js";
 
 const DOCS_DIR = "docs";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 async function loadDocuments() {
   const files = await fs.readdir(DOCS_DIR);
@@ -39,7 +37,7 @@ async function embedChunks(chunks) {
 
   for (const chunk of chunks) {
     const response = await ai.models.embedContent({
-      model: "gemini-embedding-001",
+      model: EMBEDDING_MODEL,
       contents: chunk.text,
       config: { taskType: "RETRIEVAL_DOCUMENT" },
     });

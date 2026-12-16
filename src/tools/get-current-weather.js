@@ -1,4 +1,4 @@
-// tools/getCurrentWeather.js
+// src/tools/get-current-weather.js
 import { Type } from "@google/genai";
 
 // Parte 1: a DECLARAÇÃO, que vai para a LLM.
