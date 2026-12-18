@@ -11,11 +11,15 @@ import { RAG_SYSTEM_PROMPT } from "../prompts/rag.prompt.js";
 
 // busca os chunks mais relevantes (é isto que vai virar tool)
 export async function searchDocuments(question) {
-  const response = await ai.models.embedContent({
-    model: EMBEDDING_MODEL,
-    contents: question,
-    config: { taskType: "RETRIEVAL_QUERY" },
-  });
+  const response = await withRetry(
+    () =>
+      ai.models.embedContent({
+        model: EMBEDDING_MODEL,
+        contents: question,
+        config: { taskType: "RETRIEVAL_QUERY" },
+      }),
+    { label: "embedContent" },
+  );
   const questionVector = response.embeddings[0].values;
 
   const chunks = JSON.parse(await fs.readFile("db-vector.json", "utf-8"));

@@ -2,6 +2,10 @@ import {
   getCurrentWeather,
   getCurrentWeatherDeclaration,
 } from "./get-current-weather.js";
+import {
+  searchDocumentsTool,
+  searchDocumentsDeclaration,
+} from "./search-documents.js";
 
 // o que vai para a LLM
 export const toolDeclarations = [

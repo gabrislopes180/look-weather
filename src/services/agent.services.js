@@ -1,16 +1,25 @@
 import { ai, CHAT_MODEL, MAX_STEPS } from "../config.js";
 import { toolDeclarations, toolFunctions } from "../tools/index.js";
+import { AGENT_SYSTEM_PROMPT } from "../prompts/agent.prompt.js";
+import { withRetry } from "../utils/with-retry.js";
 
 export async function runAgent(question) {
   const contents = [{ role: "user", parts: [{ text: question }] }];
   const toolsUsed = [];
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const response = await ai.models.generateContent({
-      model: CHAT_MODEL,
-      contents,
-      config: { tools: [{ functionDeclarations: toolDeclarations }] },
-    });
+    const response = await withRetry(
+      () =>
+        ai.models.generateContent({
+          model: CHAT_MODEL,
+          contents,
+          config: {
+            systemInstruction: AGENT_SYSTEM_PROMPT,
+            tools: [{ functionDeclarations: toolDeclarations }],
+          },
+        }),
+      { label: `generateContent (step ${step})` },
+    );
 
     if (!response.functionCalls?.length) {
       return { answer: response.text, toolsUsed };

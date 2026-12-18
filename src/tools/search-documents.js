@@ -1,5 +1,5 @@
 import { Type } from "@google/genai";
-import { searchDocuments } from "../services/rag.service.js";
+import { searchDocuments } from "../services/rag.services.js";
 
 export const searchDocumentsDeclaration = {
   name: "searchDocuments",
