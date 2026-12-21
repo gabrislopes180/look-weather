@@ -3,8 +3,9 @@ import { toolDeclarations, toolFunctions } from "../tools/index.js";
 import { AGENT_SYSTEM_PROMPT } from "../prompts/agent.prompt.js";
 import { withRetry } from "../utils/with-retry.js";
 
-export async function runAgent(question) {
-  const contents = [{ role: "user", parts: [{ text: question }] }];
+export async function runAgent(question, history = []) {
+  const contents = [...history, { role: "user", parts: [{ text: question }] }];
+
   const toolsUsed = [];
 
   for (let step = 0; step < MAX_STEPS; step++) {
@@ -22,7 +23,7 @@ export async function runAgent(question) {
     );
 
     if (!response.functionCalls?.length) {
-      return { answer: response.text, toolsUsed };
+      return { answer: response.text, toolsUsed, contents };
     }
 
     contents.push(response.candidates[0].content);

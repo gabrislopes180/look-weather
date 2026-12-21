@@ -8,6 +8,7 @@ import {
 } from "../config.js";
 import { cosineSimilarity } from "../utils/cosine-similarity.js";
 import { RAG_SYSTEM_PROMPT } from "../prompts/rag.prompt.js";
+import { withRetry } from "../utils/with-retry.js";
 
 // busca os chunks mais relevantes (é isto que vai virar tool)
 export async function searchDocuments(question) {
